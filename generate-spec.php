@@ -841,12 +841,21 @@ foreach ($routes as $scope => $scopeRoutes) {
 				}
 			}
 
-			$required = $requiredBodyParameters !== [];
+			$bodyParameterNames = array_map(static fn (ControllerMethodParameter $parameter): string => $parameter->name, $bodyParameters);
+			$requiredUploadedFiles = [];
+			foreach ($uploadedFiles as $uploadedFile) {
+				if (in_array($uploadedFile->fieldName, $bodyParameterNames, true)) {
+					Logger::error($route->name, 'Uploaded file field "' . $uploadedFile->fieldName . '" has the same name as a body parameter.');
+				}
+				if ($uploadedFile->required) {
+					$requiredUploadedFiles[] = $uploadedFile->fieldName;
+				}
+			}
 
 			$schema = [
 				'type' => 'object',
 			];
-			if ($required) {
+			if ($requiredBodyParameters !== []) {
 				$schema['required'] = $requiredBodyParameters;
 			}
 			$schema['properties'] = [];
@@ -857,17 +866,18 @@ foreach ($routes as $scope => $scopeRoutes) {
 			if ($uploadedFiles === []) {
 				$mediaType = 'application/json';
 			} else {
+				// A JSON body can not carry a file, so the multipart body is the only one when a method reads an uploaded file.
 				$mediaType = 'multipart/form-data';
+				if ($requiredUploadedFiles !== []) {
+					$schema = ['type' => 'object', 'required' => array_values(array_unique(array_merge($requiredBodyParameters, $requiredUploadedFiles)))] + $schema;
+				}
 				foreach ($uploadedFiles as $uploadedFile) {
-					$schema['properties'][$uploadedFile] = [
-						'type' => 'string',
-						'format' => 'binary',
-					];
+					$schema['properties'][$uploadedFile->fieldName] = $uploadedFile->toSchema();
 				}
 			}
 
 			$operation['requestBody'] = [
-				'required' => $required,
+				'required' => $requiredBodyParameters !== [] || $requiredUploadedFiles !== [],
 				'content' => [
 					$mediaType => [
 						'schema' => $schema,
