@@ -854,28 +854,25 @@ foreach ($routes as $scope => $scopeRoutes) {
 				$schema['properties'][$bodyParameter->name] = $bodyParameter->type->toArray($schemas);
 			}
 
-			$content = [];
-			if ($bodyParameters !== []) {
-				$content['application/json'] = [
-					'schema' => $schema,
-				];
-			}
-			if ($uploadedFiles !== []) {
-				$multipartSchema = $schema;
+			if ($uploadedFiles === []) {
+				$mediaType = 'application/json';
+			} else {
+				$mediaType = 'multipart/form-data';
 				foreach ($uploadedFiles as $uploadedFile) {
-					$multipartSchema['properties'][$uploadedFile] = [
+					$schema['properties'][$uploadedFile] = [
 						'type' => 'string',
 						'format' => 'binary',
 					];
 				}
-				$content['multipart/form-data'] = [
-					'schema' => $multipartSchema,
-				];
 			}
 
 			$operation['requestBody'] = [
 				'required' => $required,
-				'content' => $content,
+				'content' => [
+					$mediaType => [
+						'schema' => $schema,
+					],
+				],
 			];
 		}
 

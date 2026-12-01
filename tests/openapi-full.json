@@ -9196,20 +9196,6 @@
                 "requestBody": {
                     "required": true,
                     "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "required": [
-                                    "name"
-                                ],
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "description": "Name of the upload"
-                                    }
-                                }
-                            }
-                        },
                         "multipart/form-data": {
                             "schema": {
                                 "type": "object",
